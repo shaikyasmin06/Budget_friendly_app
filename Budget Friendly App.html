@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Budget Friendly App</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for separate category graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Smooth custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); }
+      50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+    }
+    .alert-pulse {
+      animation: pulseBorder 2.2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Toast Notification Container (Replaces alert()) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <!-- App Brand & Logo -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">Budget Friendly App</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">Smart Category Limits &amp; Expense Tracker</p>
+        </div>
+      </div>
+
+      <!-- Right Action Bar & Clickable Profile -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="quick-add-expense-btn" onclick="openExpenseModal()" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Add Expense</span>
+        </button>
+
+        <!-- Clickable Profile Button & Dropdown -->
+        <div class="relative" id="profile-menu-wrapper">
+          <button id="profile-trigger-btn" onclick="toggleProfileDropdown()" aria-label="Open profile menu" class="flex items-center gap-2.5 p-1.5 pr-3 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 transition focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <div id="header-avatar" class="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold text-sm flex items-center justify-center shadow-inner">
+              RK
+            </div>
+            <div class="hidden md:flex flex-col text-left">
+              <span id="header-user-name" class="text-xs font-bold text-slate-800 leading-none">Ravi Kumar</span>
+              <span id="header-user-status" class="text-[11px] text-emerald-600 font-medium mt-0.5">Logged In</span>
+            </div>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <!-- Profile Dropdown Menu -->
+          <div id="profile-dropdown" class="hidden absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-40 origin-top-right transition">
+            <!-- User Info Header -->
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center gap-3">
+              <div id="dropdown-avatar" class="w-11 h-11 rounded-full bg-gradient-to-tr from-indigo-600 to-purple-600 text-white font-bold text-base flex items-center justify-center shrink-0">
+                RK
+              </div>
+              <div class="min-w-0 flex-1">
+                <p id="dropdown-user-name" class="text-sm font-bold text-slate-900 truncate">Ravi Kumar</p>
+                <p id="dropdown-user-email" class="text-xs text-slate-500 truncate">ravi.student@college.edu.in</p>
+                <span id="dropdown-role-badge" class="inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-indigo-50 text-indigo-700">Student Account</span>
+              </div>
+            </div>
+
+            <!-- Menu Options: Profile Edit, Login, Logout -->
+            <div class="py-1.5 px-2 space-y-1">
+              <button onclick="openEditProfileModal()" id="menu-edit-profile-btn" class="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 rounded-xl transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                <span>Edit Profile</span>
+              </button>
+
+              <button onclick="openLoginModal()" id="menu-login-btn" class="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 rounded-xl transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                </svg>
+                <span id="menu-login-label">Login / Switch Account</span>
+              </button>
+
+              <button onclick="handleLogout()" id="menu-logout-btn" class="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+                <span>Logout</span>
+              </button>
+            </div>
+
+            <!-- Reset Demo Data Footer -->
+            <div class="pt-1.5 mt-1 border-t border-slate-100 px-2">
+              <button onclick="resetDemoData()" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Reset to Default Example Data</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Logged Out Banner (Shown only when user logs out) -->
+  <div id="logged-out-banner" class="hidden bg-slate-900 text-white px-4 py-12 flex-1 flex flex-col items-center justify-center text-center">
+    <div class="max-w-md w-full bg-slate-800/90 border border-slate-700 rounded-3xl p-8 shadow-2xl">
+      <div class="w-16 h-16 rounded-2xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 flex items-center justify-center mx-auto mb-5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </div>
+      <h2 class="text-2xl font-bold mb-2">You are Logged Out</h2>
+      <p class="text-slate-300 text-sm mb-6">Log in to your <span class="text-indigo-400 font-semibold">Budget Friendly App</span> account to view your Food, Travel &amp; College Fees budgets, alerts, and individual category graphs.</p>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <button onclick="openLoginModal()" class="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl shadow-lg shadow-indigo-600/30 transition">
+          Login Now
+        </button>
+        <button onclick="quickDemoLogin()" class="w-full sm:w-auto px-6 py-3 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold rounded-xl transition">
+          Continue as Ravi (Demo)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Dashboard Content -->
+  <main id="dashboard-main" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Smart Limit-Cross Alerts Section -->
+    <section id="alerts-section" aria-live="polite" class="space-y-3">
+      <!-- Dynamic alert banners injected here -->
+    </section>
+
+    <!-- Overall Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Planned Budget</p>
+          <p id="summary-total-budget" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">₹56,000</p>
+          <p class="text-xs text-slate-500 mt-1">Across <span id="summary-category-count">3</span> categories</p>
+        </div>
+        <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Spent So Far</p>
+          <p id="summary-total-spent" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">₹27,200</p>
+          <p id="summary-spent-percent" class="text-xs font-medium text-indigo-600 mt-1">48.6% of total budget</p>
+        </div>
+        <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Remaining Safe Balance</p>
+          <p id="summary-total-remaining" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">₹28,800</p>
+          <p id="summary-alert-count" class="text-xs text-slate-500 mt-1">1 category nearing limit</p>
+        </div>
+        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section Header: Separate Graphs for Each Category -->
+    <section class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Individual Category Budgets &amp; Separate Graphs</h2>
+          <p class="text-sm text-slate-500">Each category has its own dedicated spending graph and automatic limit alert at 70% &amp; 100%.</p>
+        </div>
+        <button onclick="openCategoryModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-xl text-sm font-semibold shadow-sm transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+          </svg>
+          <span>+ New Category</span>
+        </button>
+      </div>
+
+      <!-- Grid of Individual Category Cards (Each with its OWN Separate Graph) -->
+      <div id="categories-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Category cards with separate Chart.js canvases rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- Recent Expenses / Transactions Section -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Expense History</h3>
+          <p class="text-xs text-slate-500">Adding or deleting an expense immediately updates category graphs &amp; limit alerts.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="filter-category" class="text-xs font-medium text-slate-500">Filter:</label>
+          <select id="filter-category" onchange="renderExpenses()" class="text-sm border border-slate-200 rounded-xl px-3 py-1.5 bg-slate-50 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">All Categories</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50/80 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+              <th class="py-3.5 px-5 font-semibold">Category</th>
+              <th class="py-3.5 px-5 font-semibold">Description</th>
+              <th class="py-3.5 px-5 font-semibold">Date</th>
+              <th class="py-3.5 px-5 font-semibold text-right">Amount</th>
+              <th class="py-3.5 px-5 font-semibold text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="expenses-table-body" class="divide-y divide-slate-100 text-sm">
+            <!-- Expense rows injected dynamically -->
+          </tbody>
+        </table>
+      </div>
+      <div id="empty-expenses-state" class="hidden py-10 text-center text-slate-400 text-sm">
+        No expenses found for this selection. Click <strong>+ Add Expense</strong> to log one!
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-400 mt-10">
+    Budget Friendly App &bull; Designed for Smart Student &amp; Personal Budgeting
+  </footer>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. Add Expense Modal -->
+  <div id="expense-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Add New Expense</h3>
+        <button onclick="closeModal('expense-modal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form onsubmit="handleAddExpense(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Category</label>
+          <select id="expense-category-select" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Amount (₹)</label>
+          <input type="number" id="expense-amount-input" min="1" step="any" required placeholder="e.g. 200" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Description / Note</label>
+          <input type="text" id="expense-note-input" required placeholder="e.g. Dinner with friends, Bus pass..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Date</label>
+          <input type="date" id="expense-date-input" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('expense-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-200 transition">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Add / Edit Category Modal -->
+  <div id="category-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="category-modal-title" class="text-lg font-bold text-slate-900">Create Budget Category</h3>
+        <button onclick="closeModal('category-modal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form onsubmit="handleSaveCategory(event)" class="space-y-4">
+        <input type="hidden" id="edit-category-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Category Name</label>
+          <input type="text" id="category-name-input" required placeholder="e.g. Books, Hostel, Shopping" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-1">
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Icon</label>
+            <select id="category-icon-input" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="🍔">🍔 Food</option>
+              <option value="🚌">🚌 Travel</option>
+              <option value="🎓">🎓 College</option>
+              <option value="📚">📚 Books</option>
+              <option value="🛍️">🛍️ Shop</option>
+              <option value="🎬">🎬 Fun</option>
+              <option value="🏠">🏠 Rent</option>
+              <option value="💡">💡 Bills</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Budget Limit (₹)</label>
+            <input type="number" id="category-limit-input" min="1" step="any" required placeholder="e.g. 2000" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('category-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-200 transition">Save Category</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Edit Profile Modal -->
+  <div id="edit-profile-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Edit Profile</h3>
+        <button onclick="closeModal('edit-profile-modal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form onsubmit="handleSaveProfile(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Full Name</label>
+          <input type="text" id="profile-name-input" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Email Address</label>
+          <input type="email" id="profile-email-input" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Account Role / Tag</label>
+          <input type="text" id="profile-role-input" placeholder="e.g. B.Tech Student, Personal" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('edit-profile-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-200 transition">Update Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Login / Switch Account Modal -->
+  <div id="login-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold">₹</div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Login to Budget Friendly App</h3>
+            <p class="text-xs text-slate-500">Access your personalized budget limits</p>
+          </div>
+        </div>
+        <button onclick="closeModal('login-modal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Your Name</label>
+          <input type="text" id="login-name-input" required placeholder="Enter your name" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Email</label>
+          <input type="email" id="login-email-input" required placeholder="you@example.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Password</label>
+          <input type="password" id="login-password-input" required value="student123" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="pt-2 flex flex-col gap-2">
+          <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-200 transition">Login</button>
+          <button type="button" onclick="quickDemoLogin()" class="w-full py-2 rounded-xl text-xs font-semibold text-indigo-600 hover:bg-indigo-50 transition">Quick Demo Login (Ravi Kumar)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    // Storage Keys
+    const STORAGE_KEY = 'budget_friendly_app_state_v1';
+
+    // Chart instances registry so we can destroy & re-render individual category charts cleanly
+    const categoryCharts = {};
+
+    // Default Initial State matching user's exact example:
+    // Food: Limit 1000, Spent 700 (triggers nearing-limit warning!)
+    // Travel: Limit 5000, Spent 1500
+    // College Fees: Limit 50000, Spent 25000
+    function getDefaultState() {
+      const today = new Date().toISOString().split('T')[0];
+      return {
+        isLoggedIn: true,
+        user: {
+          name: 'Ravi Kumar',
+          email: 'ravi.student@college.edu.in',
+          role: 'Student Account'
+        },
+        categories: [
+          { id: 'cat-food', name: 'Food', icon: '🍔', limit: 1000, color: '#f59e0b' },
+          { id: 'cat-travel', name: 'Travel', icon: '🚌', limit: 5000, color: '#3b82f6' },
+          { id: 'cat-college', name: 'College Fees', icon: '🎓', limit: 50000, color: '#8b5cf6' }
+        ],
+        expenses: [
+          { id: 'exp-1', categoryId: 'cat-food', amount: 400, note: 'Canteen Meals & Snacks', date: today },
+          { id: 'exp-2', categoryId: 'cat-food', amount: 300, note: 'Tiffin & Evening Tea', date: today },
+          { id: 'exp-3', categoryId: 'cat-travel', amount: 1500, note: 'Monthly Bus & Auto Pass', date: today },
+          { id: 'exp-4', categoryId: 'cat-college', amount: 25000, note: '1st Semester Tuition Fee', date: today }
+        ]
+      };
+    }
+
+    // Load or initialize state
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return JSON.parse(raw);
+        }
+      } catch (e) {
+        console.error('Failed to read localStorage:', e);
+      }
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Failed to save localStorage:', e);
+      }
+    }
+
+    // Format Currency in Indian Rupees (₹)
+    function formatINR(amount) {
+      return '₹' + Number(amount).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    }
+
+    // Get initials from full name
+    function getInitials(name) {
+      if (!name) return 'U';
+      const parts = name.trim().split(/\s+/);
+      if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    // Custom Toast Notification (Never uses alert())
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+
+      let styles = 'bg-slate-900 text-white border-slate-700';
+      let icon = 'ℹ️';
+      if (type === 'warning') {
+        styles = 'bg-amber-50 text-amber-950 border-amber-400';
+        icon = '⚠️';
+      } else if (type === 'danger') {
+        styles = 'bg-rose-600 text-white border-rose-700';
+        icon = '🚨';
+      } else if (type === 'success') {
+        styles = 'bg-emerald-600 text-white border-emerald-700';
+        icon = '✅';
+      }
+
+      toast.className = `pointer-events-auto flex items-start gap-2.5 p-3.5 rounded-2xl border shadow-xl text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${styles}`;
+      toast.innerHTML = `
+        <span class="text-base leading-none mt-0.5">${icon}</span>
+        <div class="flex-1 leading-snug">${message}</div>
+      `;
+
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4500);
+    }
+
+    // Calculate total spent for a category
+    function getCategorySpent(categoryId) {
+      return appState.expenses
+        .filter(exp => exp.categoryId === categoryId)
+        .reduce((sum, exp) => sum + Number(exp.amount), 0);
+    }
+
+    // Render Profile & Auth State
+    function renderProfileUI() {
+      const { isLoggedIn, user } = appState;
+      const initials = isLoggedIn ? getInitials(user.name) : '?';
+
+      document.getElementById('header-avatar').textContent = initials;
+      document.getElementById('dropdown-avatar').textContent = initials;
+
+      if (isLoggedIn) {
+        document.getElementById('header-user-name').textContent = user.name;
+        document.getElementById('header-user-status').textContent = 'Logged In';
+        document.getElementById('header-user-status').className = 'text-[11px] text-emerald-600 font-medium mt-0.5';
+
+        document.getElementById('dropdown-user-name').textContent = user.name;
+        document.getElementById('dropdown-user-email').textContent = user.email;
+        document.getElementById('dropdown-role-badge').textContent = user.role || 'Student Account';
+
+        document.getElementById('menu-edit-profile-btn').classList.remove('hidden');
+        document.getElementById('menu-logout-btn').classList.remove('hidden');
+        document.getElementById('menu-login-label').textContent = 'Switch Account';
+
+        document.getElementById('dashboard-main').classList.remove('hidden');
+        document.getElementById('quick-add-expense-btn').classList.remove('hidden');
+        document.getElementById('logged-out-banner').classList.add('hidden');
+      } else {
+        document.getElementById('header-user-name').textContent = 'Guest';
+        document.getElementById('header-user-status').textContent = 'Logged Out';
+        document.getElementById('header-user-status').className = 'text-[11px] text-rose-500 font-medium mt-0.5';
+
+        document.getElementById('dropdown-user-name').textContent = 'Guest User';
+        document.getElementById('dropdown-user-email').textContent = 'Please login to manage budgets';
+        document.getElementById('dropdown-role-badge').textContent = 'Logged Out';
+
+        document.getElementById('menu-edit-profile-btn').classList.add('hidden');
+        document.getElementById('menu-logout-btn').classList.add('hidden');
+        document.getElementById('menu-login-label').textContent = 'Login';
+
+        document.getElementById('dashboard-main').classList.add('hidden');
+        document.getElementById('quick-add-expense-btn').classList.add('hidden');
+        document.getElementById('logged-out-banner').classList.remove('hidden');
+      }
+    }
+
+    // Render Smart Limit-Cross Alerts (70%+ Nearing Limit, 100%+ Limit Crossed)
+    function renderAlerts() {
+      const alertsSection = document.getElementById('alerts-section');
+      alertsSection.innerHTML = '';
+
+      let warningCount = 0;
+
+      appState.categories.forEach(cat => {
+        const spent = getCategorySpent(cat.id);
+        const pct = cat.limit > 0 ? Math.round((spent / cat.limit) * 100) : 0;
+
+        if (spent > cat.limit) {
+          warningCount++;
+          const overBy = spent - cat.limit;
+          const banner = document.createElement('div');
+          banner.className = 'bg-rose-50 border-l-4 border-rose-600 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+          banner.innerHTML = `
+            <div class="flex items-start gap-3">
+              <span class="text-xl leading-none mt-0.5">🚨</span>
+              <div>
+                <h4 class="text-sm font-extrabold text-rose-900">Limit Crossed! ${cat.icon} ${cat.name} Budget Exceeded</h4>
+                <p class="text-xs sm:text-sm text-rose-800 mt-0.5">
+                  You have spent <strong>${formatINR(spent)}</strong> out of your <strong>${formatINR(cat.limit)}</strong> limit (${pct}% used — exceeded by <strong>${formatINR(overBy)}</strong>).
+                </p>
+              </div>
+            </div>
+            <button onclick="openExpenseModal('${cat.id}')" class="self-start sm:self-center shrink-0 text-xs font-bold px-3 py-1.5 rounded-xl bg-rose-600 text-white hover:bg-rose-700 transition">
+              Review
+            </button>
+          `;
+          alertsSection.appendChild(banner);
+        } else if (pct >= 70) {
+          warningCount++;
+          const remaining = cat.limit - spent;
+          const banner = document.createElement('div');
+          banner.className = 'bg-amber-50 border-l-4 border-amber-500 rounded-2xl p-4 shadow-sm alert-pulse flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+          banner.innerHTML = `
+            <div class="flex items-start gap-3">
+              <span class="text-xl leading-none mt-0.5">⚠️</span>
+              <div>
+                <h4 class="text-sm font-extrabold text-amber-950">Limit Alert: ${cat.icon} ${cat.name} Budget is Nearing Its Limit!</h4>
+                <p class="text-xs sm:text-sm text-amber-900 mt-0.5">
+                  You spent <strong>${formatINR(spent)}</strong> out of <strong>${formatINR(cat.limit)}</strong> (<strong>${pct}%</strong> used). Only <strong>${formatINR(remaining)}</strong> left before crossing your limit!
+                </p>
+              </div>
+            </div>
+            <button onclick="openEditCategoryModal('${cat.id}')" class="self-start sm:self-center shrink-0 text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-500 text-white hover:bg-amber-600 transition">
+              Adjust Limit
+            </button>
+          `;
+          alertsSection.appendChild(banner);
+        }
+      });
+
+      return warningCount;
+    }
+
+    // Render Overall Summary Strip
+    function renderSummary(warningCount) {
+      const totalBudget = appState.categories.reduce((sum, c) => sum + Number(c.limit), 0);
+      const totalSpent = appState.categories.reduce((sum, c) => sum + getCategorySpent(c.id), 0);
+      const remaining = totalBudget - totalSpent;
+      const pct = totalBudget > 0 ? ((totalSpent / totalBudget) * 100).toFixed(1) : 0;
+
+      document.getElementById('summary-total-budget').textContent = formatINR(totalBudget);
+      document.getElementById('summary-category-count').textContent = appState.categories.length;
+      document.getElementById('summary-total-spent').textContent = formatINR(totalSpent);
+      document.getElementById('summary-spent-percent').textContent = `${pct}% of total budget used`;
+
+      const remEl = document.getElementById('summary-total-remaining');
+      remEl.textContent = formatINR(Math.max(0, remaining));
+      remEl.className = remaining < 0
+        ? 'text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1'
+        : 'text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1';
+
+      const alertCountEl = document.getElementById('summary-alert-count');
+      if (warningCount === 0) {
+        alertCountEl.textContent = 'All categories within safe limits';
+        alertCountEl.className = 'text-xs text-emerald-600 font-medium mt-1';
+      } else {
+        alertCountEl.textContent = `${warningCount} categor${warningCount === 1 ? 'y' : 'ies'} nearing/over limit`;
+        alertCountEl.className = 'text-xs text-amber-600 font-semibold mt-1';
+      }
+    }
+
+    // Render Separate Individual Graph Card for EACH Category
+    function renderCategoryCardsAndGraphs() {
+      const grid = document.getElementById('categories-grid');
+
+      // Destroy previous Chart.js instances before rebuilding DOM
+      Object.keys(categoryCharts).forEach(key => {
+        if (categoryCharts[key]) {
+          categoryCharts[key].destroy();
+          delete categoryCharts[key];
+        }
+      });
+
+      grid.innerHTML = '';
+
+      appState.categories.forEach(cat => {
+        const spent = getCategorySpent(cat.id);
+        const remaining = Math.max(0, cat.limit - spent);
+        const overAmount = Math.max(0, spent - cat.limit);
+        const pct = cat.limit > 0 ? Math.round((spent / cat.limit) * 100) : 0;
+
+        // Status badge & colors
+        let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Safe (${pct}%)</span>`;
+        let barColor = '#10b981'; // Emerald
+        let cardBorder = 'border-slate-200';
+
+        if (spent > cat.limit) {
+          statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">🚨 Over Limit (${pct}%)</span>`;
+          barColor = '#e11d48'; // Rose
+          cardBorder = 'border-rose-300 ring-2 ring-rose-100';
+        } else if (pct >= 70) {
+          statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">⚠️ Nearing Limit (${pct}%)</span>`;
+          barColor = '#f59e0b'; // Amber
+          cardBorder = 'border-amber-300 ring-2 ring-amber-100';
+        }
+
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-3xl p-5 border ${cardBorder} shadow-sm flex flex-col justify-between transition hover:shadow-md`;
+
+        const canvasId = `chart-${cat.id}`;
+
+        card.innerHTML = `
+          <div>
+            <!-- Card Top Header -->
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-11 h-11 rounded-2xl bg-slate-100 flex items-center justify-center text-2xl shrink-0">
+                  ${cat.icon}
+                </div>
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-900 leading-tight">${cat.name}</h3>
+                  <p class="text-xs text-slate-500">Limit: <strong class="text-slate-700">${formatINR(cat.limit)}</strong></p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1">
+                ${statusBadge}
+              </div>
+            </div>
+
+            <!-- Spent vs Remaining Numbers -->
+            <div class="grid grid-cols-2 gap-2 bg-slate-50 rounded-2xl p-3 mb-4 border border-slate-100">
+              <div>
+                <span class="text-[11px] font-semibold uppercase text-slate-400 block">Spent</span>
+                <span class="text-base font-extrabold ${spent > cat.limit ? 'text-rose-600' : 'text-slate-900'}">${formatINR(spent)}</span>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] font-semibold uppercase text-slate-400 block">${spent > cat.limit ? 'Exceeded By' : 'Remaining'}</span>
+                <span class="text-base font-extrabold ${spent > cat.limit ? 'text-rose-600' : 'text-emerald-600'}">
+                  ${spent > cat.limit ? '+' + formatINR(overAmount) : formatINR(remaining)}
+                </span>
+              </div>
+            </div>
+
+            <!-- Dedicated Separate Graph Container for this Category -->
+            <div class="relative h-44 w-full flex items-center justify-center my-2">
+              <canvas id="${canvasId}"></canvas>
+            </div>
+          </div>
+
+          <!-- Card Footer Actions -->
+          <div class="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <button onclick="openExpenseModal('${cat.id}')" class="flex-1 py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition">
+              + Add ${cat.name} Expense
+            </button>
+            <button onclick="openEditCategoryModal('${cat.id}')" title="Edit Budget Limit" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+            </button>
+            <button onclick="deleteCategory('${cat.id}')" title="Delete Category" class="p-2 rounded-xl text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        `;
+
+        grid.appendChild(card);
+
+        // Initialize Separate Chart.js Doughnut + Bar Breakdown for this specific category
+        const ctx = document.getElementById(canvasId).getContext('2d');
+        const chartLabels = spent > cat.limit
+          ? ['Budget Limit', 'Over Limit']
+          : ['Spent', 'Remaining'];
+        const chartData = spent > cat.limit
+          ? [cat.limit, overAmount]
+          : [spent, remaining];
+        const chartColors = spent > cat.limit
+          ? ['#f59e0b', '#e11d48']
+          : [barColor, '#e2e8f0'];
+
+        categoryCharts[cat.id] = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: chartLabels,
+            datasets: [{
+              data: chartData,
+              backgroundColor: chartColors,
+              borderWidth: 0,
+              hoverOffset: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  boxWidth: 10,
+                  usePointStyle: true,
+                  font: { family: 'Inter', size: 11, weight: '600' },
+                  color: '#475569'
+                }
+              },
+              tooltip: {
+                callbacks: {
+                  label: function(context) {
+                    return ` ${context.label}: ${formatINR(context.raw)}`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      });
+    }
+
+    // Populate Category Dropdowns (in Filter & Add Expense Modal)
+    function populateCategorySelects() {
+      const filterSelect = document.getElementById('filter-category');
+      const expenseSelect = document.getElementById('expense-category-select');
+      const currentFilter = filterSelect.value;
+
+      filterSelect.innerHTML = '<option value="all">All Categories</option>';
+      expenseSelect.innerHTML = '';
+
+      appState.categories.forEach(cat => {
+        const opt1 = document.createElement('option');
+        opt1.value = cat.id;
+        opt1.textContent = `${cat.icon} ${cat.name}`;
+        filterSelect.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = cat.id;
+        opt2.textContent = `${cat.icon} ${cat.name} (Limit: ${formatINR(cat.limit)})`;
+        expenseSelect.appendChild(opt2);
+      });
+
+      if ([...filterSelect.options].some(o => o.value === currentFilter)) {
+        filterSelect.value = currentFilter;
+      }
+    }
+
+    // Render Expense History Table
+    function renderExpenses() {
+      const tbody = document.getElementById('expenses-table-body');
+      const emptyState = document.getElementById('empty-expenses-state');
+      const filterVal = document.getElementById('filter-category').value;
+
+      const filtered = appState.expenses
+        .filter(exp => filterVal === 'all' || exp.categoryId === filterVal)
+        .slice()
+        .reverse();
+
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      filtered.forEach(exp => {
+        const cat = appState.categories.find(c => c.id === exp.categoryId) || { name: 'Other', icon: '💸' };
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 transition';
+        tr.innerHTML = `
+          <td class="py-3.5 px-5 font-semibold text-slate-800 whitespace-nowrap">
+            <span class="inline-flex items-center gap-2">
+              <span class="text-base">${cat.icon}</span>
+              <span>${cat.name}</span>
+            </span>
+          </td>
+          <td class="py-3.5 px-5 text-slate-600">${exp.note}</td>
+          <td class="py-3.5 px-5 text-slate-500 text-xs whitespace-nowrap">${exp.date}</td>
+          <td class="py-3.5 px-5 text-right font-bold text-slate-900 whitespace-nowrap">${formatINR(exp.amount)}</td>
+          <td class="py-3.5 px-5 text-right whitespace-nowrap">
+            <button onclick="deleteExpense('${exp.id}')" class="text-xs font-semibold text-rose-600 hover:text-rose-800 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition">
+              Delete
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Master Render Function
+    function renderAll() {
+      renderProfileUI();
+      if (!appState.isLoggedIn) return;
+
+      const warningCount = renderAlerts();
+      renderSummary(warningCount);
+      populateCategorySelects();
+      renderCategoryCardsAndGraphs();
+      renderExpenses();
+    }
+
+    // ==================== PROFILE, LOGIN & LOGOUT HANDLERS ====================
+
+    function toggleProfileDropdown() {
+      const dropdown = document.getElementById('profile-dropdown');
+      dropdown.classList.toggle('hidden');
+    }
+
+    // Close profile dropdown when clicking outside
+    document.addEventListener('click', function(event) {
+      const wrapper = document.getElementById('profile-menu-wrapper');
+      const dropdown = document.getElementById('profile-dropdown');
+      if (wrapper && !wrapper.contains(event.target)) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
+    function openEditProfileModal() {
+      document.getElementById('profile-dropdown').classList.add('hidden');
+      document.getElementById('profile-name-input').value = appState.user.name;
+      document.getElementById('profile-email-input').value = appState.user.email;
+      document.getElementById('profile-role-input').value = appState.user.role || '';
+      openModal('edit-profile-modal');
+    }
+
+    function handleSaveProfile(e) {
+      e.preventDefault();
+      appState.user.name = document.getElementById('profile-name-input').value.trim();
+      appState.user.email = document.getElementById('profile-email-input').value.trim();
+      appState.user.role = document.getElementById('profile-role-input').value.trim() || 'Personal Account';
+      saveState();
+      closeModal('edit-profile-modal');
+      renderProfileUI();
+      showToast('Profile updated successfully!', 'success');
+    }
+
+    function openLoginModal() {
+      document.getElementById('profile-dropdown').classList.add('hidden');
+      document.getElementById('login-name-input').value = appState.isLoggedIn ? '' : appState.user.name;
+      document.getElementById('login-email-input').value = appState.isLoggedIn ? '' : appState.user.email;
+      openModal('login-modal');
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('login-name-input').value.trim();
+      const email = document.getElementById('login-email-input').value.trim();
+      if (!name || !email) return;
+
+      appState.user.name = name;
+      appState.user.email = email;
+      appState.isLoggedIn = true;
+      saveState();
+      closeModal('login-modal');
+      renderAll();
+      showToast(`Welcome back, ${name}!`, 'success');
+    }
+
+    function quickDemoLogin() {
+      appState.user = {
+        name: 'Ravi Kumar',
+        email: 'ravi.student@college.edu.in',
+        role: 'Student Account'
+      };
+      appState.isLoggedIn = true;
+      saveState();
+      closeModal('login-modal');
+      renderAll();
+      showToast('Logged in as Ravi Kumar!', 'success');
+    }
+
+    function handleLogout() {
+      document.getElementById('profile-dropdown').classList.add('hidden');
+      appState.isLoggedIn = false;
+      saveState();
+      renderAll();
+      showToast('You have been logged out.', 'info');
+    }
+
+    // ==================== EXPENSE & CATEGORY HANDLERS ====================
+
+    function openExpenseModal(preselectedCategoryId = null) {
+      if (appState.categories.length === 0) {
+        showToast('Please create a category first!', 'warning');
+        return;
+      }
+      populateCategorySelects();
+      if (preselectedCategoryId) {
+        document.getElementById('expense-category-select').value = preselectedCategoryId;
+      }
+      document.getElementById('expense-amount-input').value = '';
+      document.getElementById('expense-note-input').value = '';
+      document.getElementById('expense-date-input').value = new Date().toISOString().split('T')[0];
+      openModal('expense-modal');
+    }
+
+    function handleAddExpense(e) {
+      e.preventDefault();
+      const categoryId = document.getElementById('expense-category-select').value;
+      const amount = parseFloat(document.getElementById('expense-amount-input').value);
+      const note = document.getElementById('expense-note-input').value.trim();
+      const date = document.getElementById('expense-date-input').value;
+
+      if (!categoryId || isNaN(amount) || amount <= 0) return;
+
+      appState.expenses.push({
+        id: 'exp-' + Date.now(),
+        categoryId,
+        amount,
+        note,
+        date
+      });
+
+      saveState();
+      closeModal('expense-modal');
+      renderAll();
+
+      // Check limit status right after adding expense to trigger immediate alert toast
+      const cat = appState.categories.find(c => c.id === categoryId);
+      if (cat) {
+        const newSpent = getCategorySpent(cat.id);
+        const pct = Math.round((newSpent / cat.limit) * 100);
+        if (newSpent > cat.limit) {
+          showToast(`Limit Crossed! ${cat.name} spent is now ${formatINR(newSpent)} (Limit: ${formatINR(cat.limit)}).`, 'danger');
+        } else if (pct >= 70) {
+          showToast(`Alert: ${cat.name} budget is nearing its limit! (${formatINR(newSpent)} / ${formatINR(cat.limit)} — ${pct}% used).`, 'warning');
+        } else {
+          showToast(`Added ${formatINR(amount)} to ${cat.name}.`, 'success');
+        }
+      }
+    }
+
+    function deleteExpense(expenseId) {
+      appState.expenses = appState.expenses.filter(exp => exp.id !== expenseId);
+      saveState();
+      renderAll();
+      showToast('Expense removed.', 'info');
+    }
+
+    function openCategoryModal() {
+      document.getElementById('category-modal-title').textContent = 'Create Budget Category';
+      document.getElementById('edit-category-id').value = '';
+      document.getElementById('category-name-input').value = '';
+      document.getElementById('category-icon-input').value = '📚';
+      document.getElementById('category-limit-input').value = '';
+      openModal('category-modal');
+    }
+
+    function openEditCategoryModal(categoryId) {
+      const cat = appState.categories.find(c => c.id === categoryId);
+      if (!cat) return;
+      document.getElementById('category-modal-title').textContent = `Edit ${cat.name} Budget`;
+      document.getElementById('edit-category-id').value = cat.id;
+      document.getElementById('category-name-input').value = cat.name;
+      document.getElementById('category-icon-input').value = cat.icon;
+      document.getElementById('category-limit-input').value = cat.limit;
+      openModal('category-modal');
+    }
+
+    function handleSaveCategory(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-category-id').value;
+      const name = document.getElementById('category-name-input').value.trim();
+      const icon = document.getElementById('category-icon-input').value;
+      const limit = parseFloat(document.getElementById('category-limit-input').value);
+
+      if (!name || isNaN(limit) || limit <= 0) return;
+
+      if (editId) {
+        const cat = appState.categories.find(c => c.id === editId);
+        if (cat) {
+          cat.name = name;
+          cat.icon = icon;
+          cat.limit = limit;
+        }
+        showToast(`${name} budget updated to ${formatINR(limit)}.`, 'success');
+      } else {
+        appState.categories.push({
+          id: 'cat-' + Date.now(),
+          name,
+          icon,
+          limit,
+          color: '#6366f1'
+        });
+        showToast(`Created ${name} budget (${formatINR(limit)}).`, 'success');
+      }
+
+      saveState();
+      closeModal('category-modal');
+      renderAll();
+    }
+
+    function deleteCategory(categoryId) {
+      if (appState.categories.length <= 1) {
+        showToast('At least one budget category is required.', 'warning');
+        return;
+      }
+      appState.categories = appState.categories.filter(c => c.id !== categoryId);
+      appState.expenses = appState.expenses.filter(exp => exp.categoryId !== categoryId);
+      saveState();
+      renderAll();
+      showToast('Category deleted.', 'info');
+    }
+
+    function resetDemoData() {
+      document.getElementById('profile-dropdown').classList.add('hidden');
+      appState = getDefaultState();
+      saveState();
+      renderAll();
+      showToast('Reset to Food (₹1,000), Travel (₹5,000), and College Fees (₹50,000) demo data!', 'info');
+    }
+
+    // Generic Modal Helpers
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
